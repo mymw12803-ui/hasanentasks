@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة مهام الأوبريشن والشحن اليومية — شركة خيام</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              emerald: '#064e3b',
+              emeraldMid: '#047857',
+              emeraldSoft: '#ecfdf5',
+              indigo: '#1e1b4b',
+              indigoMid: '#3730a3',
+              sand: '#f8fafc',
+              gold: '#b45309',
+              goldSoft: '#fffbeb',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-l from-brand-emerald via-emerald-900 to-slate-900">
+    <form id="login-form" onsubmit="login(event)" class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <div class="text-center">
+        <div class="text-3xl mb-1">🔐</div>
+        <h1 class="text-lg font-black text-slate-800">لوحة مهام خيام</h1>
+        <p class="text-xs text-slate-500 font-semibold">سجّل الدخول للمتابعة</p>
+      </div>
+      <input type="email" id="login-email" required autocomplete="username" dir="ltr" placeholder="البريد الإلكتروني" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-emerald" />
+      <input type="password" id="login-password" required autocomplete="current-password" dir="ltr" placeholder="كلمة السر" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-emerald" />
+      <p id="login-error" class="text-xs font-bold text-rose-600 min-h-4"></p>
+      <button type="submit" id="login-btn" class="w-full py-2.5 rounded-xl text-sm font-extrabold text-white bg-brand-emerald hover:bg-brand-emeraldMid cursor-pointer">دخول</button>
+      <button type="button" onclick="forgotPassword()" class="w-full text-xs font-bold text-slate-500 underline cursor-pointer">نسيت كلمة السر؟</button>
+    </form>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <form onsubmit="savePasswordForm(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-3">
+      <h3 class="text-lg font-extrabold text-slate-800">🔑 تغيير كلمة السر</h3>
+      <input type="password" id="pass-current" required autocomplete="current-password" dir="ltr" placeholder="كلمة السر الحالية" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      <input type="password" id="pass-new" required minlength="8" autocomplete="new-password" dir="ltr" placeholder="كلمة السر الجديدة (8 أحرف على الأقل)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      <input type="password" id="pass-confirm" required minlength="8" autocomplete="new-password" dir="ltr" placeholder="تأكيد كلمة السر الجديدة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      <p id="pass-error" class="text-xs font-bold text-rose-600 min-h-4"></p>
+      <div class="flex justify-end gap-2.5">
+        <button type="button" onclick="closePasswordModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 cursor-pointer">إلغاء</button>
+        <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-extrabold text-white bg-brand-emerald cursor-pointer">حفظ</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2.5 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold border border-slate-700">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">تم التنفيذ بنجاح</span>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">⚠️</div>
+        <h3 id="confirm-title" class="text-lg font-extrabold text-slate-800">تأكيد الإجراء</h3>
+      </div>
+      <p id="confirm-body" class="text-slate-600 text-sm leading-relaxed mb-6">هل أنت متأكد؟</p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">إلغاء</button>
+        <button id="confirm-ok" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-emerald hover:bg-brand-emeraldMid transition cursor-pointer">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+        <h3 id="task-modal-heading" class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          <span>➕</span>
+          <span>إضافة مهمة جديدة</span>
+        </h3>
+        <button onclick="closeTaskModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="task-form" onsubmit="saveTaskForm(event)" class="space-y-4">
+        <input type="hidden" id="edit-task-id" value="" />
+        <input type="hidden" id="edit-old-stage-id" value="" />
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">المرحلة / القسم *</label>
+          <select id="task-stage-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-brand-emerald"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">عنوان المهمة *</label>
+          <input type="text" id="task-title-input" required placeholder="اكتب عنوان المهمة بوضوح..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-brand-emerald" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">تفاصيل الخطوات أو الملاحظات (اختياري)</label>
+          <textarea id="task-desc-input" rows="3" placeholder="اكتب الخطوات التفصيلية أو المسار على السيستم..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-emerald"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">تاج / تصنيف سريع (اختياري)</label>
+            <input type="text" id="task-tag-input" placeholder="مثال: Operix / بوسطة / Accounting 2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-emerald" />
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2.5 w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/70 cursor-pointer select-none">
+              <input type="checkbox" id="task-priority-input" class="w-4 h-4 accent-amber-600 rounded cursor-pointer" />
+              <span class="text-xs font-extrabold text-amber-900">🔥 مهمة حرجة / أولوية قصوى</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-extrabold text-white bg-brand-emerald hover:bg-brand-emeraldMid transition cursor-pointer shadow-xs">حفظ المهمة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add New Stage/Section Modal -->
+  <div id="stage-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+          <span>📂</span>
+          <span>إضافة قسم / مرحلة جديدة</span>
+        </h3>
+        <button onclick="closeStageModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="saveStageForm(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">اسم القسم الجديد *</label>
+          <input type="text" id="new-stage-title" required placeholder="مثال: مهام المتابعة الأسبوعية / تقارير الإدارة..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-brand-emerald" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">وصف مختصر للقسم (اختياري)</label>
+          <input type="text" id="new-stage-subtitle" placeholder="توضيح الهدف من هذا القسم..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-emerald" />
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeStageModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-extrabold text-white bg-brand-emerald hover:bg-brand-emeraldMid transition cursor-pointer">إضافة القسم</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Header & Live Progress -->
+  <header class="bg-gradient-to-l from-brand-emerald via-emerald-900 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-emerald-300 text-xs font-bold mb-1">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>شركة خيام لملابس المحجبات — نظام التشغيل اليومي (Operations & Logistics)</span>
+            <span class="text-slate-400">|</span>
+            <span id="header-date" class="text-amber-300"></span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight">لوحة مهام الأوبريشن والشحن والمرتجعات اليومية</h1>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openAddTaskModal()" class="flex items-center gap-1.5 bg-emerald-400 hover:bg-emerald-300 text-emerald-950 px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition cursor-pointer shadow-sm">
+            <span>➕</span>
+            <span>إضافة مهمة</span>
+          </button>
+          <button onclick="openAddStageModal()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            <span>📂</span>
+            <span>قسم جديد</span>
+          </button>
+          <button onclick="copyWhatsAppReport()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+            <span>📋</span>
+            <span>نسخ لواتساب</span>
+          </button>
+          <button onclick="confirmDailyReset()" class="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+            <span>🔄</span>
+            <span>تصفير إنجاز اليوم</span>
+          </button>
+          <button onclick="openPasswordModal()" class="bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">🔑 كلمة السر</button>
+          <button onclick="logout()" class="bg-white/15 hover:bg-rose-500 border border-white/20 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">🚪 خروج</button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4 bg-black/25 rounded-2xl p-3 border border-white/10">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-emerald-100">مؤشر إنجاز مهام اليوم:</span>
+            <span id="progress-stats" class="text-emerald-300 font-bold">0 من 0 مهمة مكتملة</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="critical-stats" class="text-amber-300 text-xs font-bold hidden sm:inline"></span>
+            <span id="progress-percent" class="bg-emerald-400 text-emerald-950 font-black px-2.5 py-0.5 rounded-lg text-xs">0%</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-950/70 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-l from-emerald-300 via-emerald-400 to-teal-300 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Search, Filters & Backup Bar -->
+  <div class="bg-white border-b border-slate-200 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3">
+      
+      <!-- Search Input -->
+      <div class="relative flex-1 min-w-64 max-w-md">
+        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+        <input
+          type="text"
+          id="search-input"
+          oninput="handleSearch(this.value)"
+          placeholder="ابحث في المهام (مثال: بوسطة، Operix، Accounting، تاج، بوالص...)"
+          class="w-full pr-10 pl-4 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm font-medium focus:outline-none focus:border-brand-emerald transition"
+        />
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="setFilter('all')" id="chip-all" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-brand-emerald text-white cursor-pointer transition">الكل</button>
+        <button onclick="setFilter('pending')" id="chip-pending" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition">⏳ المتبقي</button>
+        <button onclick="setFilter('done')" id="chip-done" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition">✅ المكتمل</button>
+        <button onclick="setFilter('critical')" id="chip-critical" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer transition">🔥 أولوية قصوى</button>
+        <button onclick="setFilter('later')" id="chip-later" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition">📥 مؤجلة</button>
+      </div>
+
+      <!-- Backup / Restore / Collapse Controls -->
+      <div class="flex flex-wrap items-center gap-2 border-t lg:border-t-0 pt-2.5 lg:pt-0 border-slate-100">
+        <button onclick="toggleAllStages(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer" title="فتح كل الأقسام">فتح الكل</button>
+        <button onclick="toggleAllStages(false)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer" title="طي كل الأقسام">طي الكل</button>
+        <span class="text-slate-300">|</span>
+        <button onclick="exportBackupJSON()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition cursor-pointer">⬇️ تصدير نسخة</button>
+        <button onclick="exportPDF()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 transition cursor-pointer">📄 PDF</button>
+        <button onclick="exportExcel()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer">📊 Excel</button>
+        <label class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          ⬆️ استيراد
+          <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Golden Operational Reminder + Quick Copy Address Prompt -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-5 bg-gradient-to-l from-amber-50 to-orange-50/80 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 shadow-2xs">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shrink-0 font-bold">📞</div>
+        <div>
+          <h2 class="text-sm font-black text-amber-950 mb-1">القاعدة الذهبية في الأوبريشن</h2>
+          <p class="text-xs sm:text-sm text-amber-900 leading-relaxed font-semibold">
+            الاتصال هو الأهم — لا تترك مجالاً للشك ولو <strong>1%</strong>، اتصل وتيقن من العميل. وأي مشكلة تظهر اعمل لها <strong>حل نهائي فوري</strong> وراجع الأوردرات القديمة المشابهة.
+          </p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+        <div class="space-y-1 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">أمر جاهز لـ ChatGPT / Gemini</span>
+            <span class="text-xs font-extrabold text-slate-700">تظبيط العناوين غير المرتبة تلقائياً</span>
+          </div>
+          <p id="address-prompt-text" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100 font-medium">
+            خلي العنوان سهل لشركة الشحن والمندوب أنه يقرأه وخلي كل العناصر اللي فيه عربي بما فيهم الأرقام بالأرقام مش الحروف علشان متلخبطش التنسيق بسبب اختلاف اللغة واستخدم الفواصل - واختصره قدر الإمكان دون الإضرار بالعناصر الأهم في العنوان
+          </p>
+        </div>
+        <button onclick="copyAddressPrompt()" class="shrink-0 w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-900 hover:bg-indigo-800 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+          <span>📋</span>
+          <span>نسخ الأمر</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stages Container -->
+    <div id="stages-container" class="space-y-5"></div>
+
+    <!-- Restore Defaults Footer Action -->
+    <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 border-t border-slate-200">
+      <span>جميع التعديلات محفوظة تلقائياً في حسابك. <b id="sync-status"></b></span>
+      <button onclick="confirmRestoreDefaultTemplate()" class="text-rose-600 hover:text-rose-700 font-bold underline cursor-pointer">
+        استعادة القائمة الافتراضية الأصلية (إعادة ضبط المصنع)
+      </button>
+    </div>
+
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

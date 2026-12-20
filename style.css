@@ -1,0 +1,27 @@
+body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .task-checkbox:checked + .task-body .task-title {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+    .task-checkbox:checked + .task-body .task-desc {
+      color: #cbd5e1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .stage-body {
+      transition: all 0.25s ease-in-out;
+    }
